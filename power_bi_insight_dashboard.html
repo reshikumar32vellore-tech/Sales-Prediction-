@@ -1,0 +1,477 @@
+
+<h2 class="sr-only">Power BI-style interactive insight dashboard with multi-page navigation, KPI cards, filterable charts for revenue, sales, and customer analytics.</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.db-shell { display: flex; height: 620px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; background: var(--color-background-primary); }
+.db-sidebar { width: 52px; background: #0f2744; display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 8px; flex-shrink: 0; }
+.db-logo { width: 28px; height: 28px; background: #f2c811; border-radius: 4px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+.db-logo i { font-size: 16px; color: #0f2744; }
+.nav-btn { width: 36px; height: 36px; border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; background: transparent; color: rgba(255,255,255,0.45); font-size: 18px; transition: background 0.15s, color 0.15s; }
+.nav-btn:hover { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.85); }
+.nav-btn.active { background: rgba(242,200,17,0.18); color: #f2c811; }
+.nav-tooltip { position: relative; }
+.db-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.db-topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); flex-shrink: 0; }
+.db-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+.db-tabs { display: flex; gap: 2px; }
+.db-tab { font-size: 11px; padding: 4px 10px; border-radius: 4px; cursor: pointer; border: none; background: transparent; color: var(--color-text-secondary); font-weight: 400; transition: all 0.15s; }
+.db-tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; }
+.db-tab:hover:not(.active) { color: var(--color-text-primary); }
+.db-filters { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); flex-shrink: 0; }
+.filter-label { font-size: 11px; color: var(--color-text-secondary); margin-right: 4px; }
+select { font-size: 11px; padding: 3px 6px; height: 26px; border-radius: 4px; }
+.filter-chip { font-size: 11px; padding: 3px 8px; border-radius: 12px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; transition: all 0.15s; }
+.filter-chip.active { background: #0f2744; color: #f2c811; border-color: #0f2744; }
+.db-content { flex: 1; overflow-y: auto; padding: 14px 16px; }
+.page { display: none; }
+.page.active { display: block; }
+.kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+.kpi-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+.kpi-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.kpi-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); line-height: 1.1; }
+.kpi-delta { font-size: 11px; margin-top: 3px; }
+.kpi-delta.up { color: #1a7a4a; }
+.kpi-delta.down { color: #c0392b; }
+.charts-row { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); gap: 12px; margin-bottom: 12px; }
+.chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 12px 14px; }
+.chart-title { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 10px; }
+.chart-legend { display: flex; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--color-text-secondary); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.charts-row-b { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
+.table-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 12px 14px; }
+.db-table { width: 100%; font-size: 11px; border-collapse: collapse; table-layout: fixed; }
+.db-table th { text-align: left; font-weight: 500; color: var(--color-text-secondary); padding: 4px 6px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.db-table td { padding: 5px 6px; color: var(--color-text-primary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+.db-table tr:last-child td { border-bottom: none; }
+.badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
+.badge-green { background: #d4f0e0; color: #1a7a4a; }
+.badge-amber { background: #fef3c7; color: #92400e; }
+.badge-red { background: #fde8e8; color: #c0392b; }
+.bar-mini { height: 4px; border-radius: 2px; background: #185FA5; margin-top: 2px; }
+.progress-wrap { width: 100%; background: var(--color-background-secondary); border-radius: 4px; height: 5px; overflow: hidden; }
+.progress-fill { height: 5px; border-radius: 4px; }
+.dax-card { background: #0f2744; border-radius: var(--border-radius-lg); padding: 14px; margin-bottom: 12px; }
+.dax-card pre { font-family: var(--font-mono); font-size: 11px; color: #f2c811; line-height: 1.6; white-space: pre-wrap; }
+.dax-card .dax-comment { color: rgba(255,255,255,0.4); }
+.dax-card .dax-fn { color: #7ec8e3; }
+.dax-card .dax-kw { color: #ff9f7c; }
+.insight-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+.insight-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; }
+.insight-icon { font-size: 20px; margin-bottom: 6px; }
+.insight-title { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 3px; }
+.insight-desc { font-size: 11px; color: var(--color-text-secondary); line-height: 1.5; }
+</style>
+
+<div class="db-shell">
+  <div class="db-sidebar">
+    <div class="db-logo" aria-hidden="true"><i class="ti ti-bolt"></i></div>
+    <button class="nav-btn active" onclick="setNav(this,'overview')" title="Overview" aria-label="Overview page"><i class="ti ti-layout-dashboard" aria-hidden="true"></i></button>
+    <button class="nav-btn" onclick="setNav(this,'sales')" title="Sales" aria-label="Sales page"><i class="ti ti-trending-up" aria-hidden="true"></i></button>
+    <button class="nav-btn" onclick="setNav(this,'customers')" title="Customers" aria-label="Customers page"><i class="ti ti-users" aria-hidden="true"></i></button>
+    <button class="nav-btn" onclick="setNav(this,'dax')" title="DAX Formulas" aria-label="DAX formulas page"><i class="ti ti-code" aria-hidden="true"></i></button>
+    <div style="flex:1"></div>
+    <button class="nav-btn" title="Settings" aria-label="Settings" style="margin-top:auto"><i class="ti ti-settings" aria-hidden="true"></i></button>
+  </div>
+
+  <div class="db-main">
+    <div class="db-topbar">
+      <span class="db-title">Contoso Sales Intelligence</span>
+      <div class="db-tabs">
+        <button class="db-tab active" onclick="setPage(this,'p-overview')">Overview</button>
+        <button class="db-tab" onclick="setPage(this,'p-sales')">Sales</button>
+        <button class="db-tab" onclick="setPage(this,'p-customers')">Customers</button>
+        <button class="db-tab" onclick="setPage(this,'p-dax')">DAX</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;color:var(--color-text-secondary)">Last refresh: today 9:14 AM</span>
+        <i class="ti ti-refresh" style="font-size:14px;color:var(--color-text-secondary)" aria-hidden="true"></i>
+      </div>
+    </div>
+
+    <div class="db-filters">
+      <span class="filter-label">Filter:</span>
+      <select id="yearFilter" onchange="applyFilters()" aria-label="Year filter">
+        <option value="all">All years</option>
+        <option value="2024" selected>2024</option>
+        <option value="2023">2023</option>
+        <option value="2022">2022</option>
+      </select>
+      <button class="filter-chip active" onclick="toggleChip(this,'All')" data-region="All">All regions</button>
+      <button class="filter-chip" onclick="toggleChip(this,'NA')" data-region="NA">North America</button>
+      <button class="filter-chip" onclick="toggleChip(this,'EU')" data-region="EU">Europe</button>
+      <button class="filter-chip" onclick="toggleChip(this,'APAC')" data-region="APAC">APAC</button>
+    </div>
+
+    <div class="db-content">
+
+      <div class="page active" id="p-overview">
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-value" id="kpi-rev">$4.82M</div>
+            <div class="kpi-delta up" id="kpi-rev-d"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +18.4% vs LY</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Gross Profit</div>
+            <div class="kpi-value" id="kpi-gp">$2.11M</div>
+            <div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +11.2% vs LY</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Orders</div>
+            <div class="kpi-value" id="kpi-ord">12,847</div>
+            <div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +7.6% vs LY</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Return Rate</div>
+            <div class="kpi-value" id="kpi-ret">3.2%</div>
+            <div class="kpi-delta down"><i class="ti ti-arrow-down-right" aria-hidden="true"></i> +0.4pp vs LY</div>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">Monthly Revenue vs Target</div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot" style="background:#185FA5"></span>Revenue</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f2c811;border:0.5px solid #ccc"></span>Target</span>
+            </div>
+            <div style="position:relative;width:100%;height:180px">
+              <canvas id="revenueChart" role="img" aria-label="Monthly revenue vs target for 2024 showing consistent growth above target from Q2 onwards">Monthly revenue data across 12 months, with actuals and targets.</canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Revenue by region</div>
+            <div style="position:relative;width:100%;height:180px">
+              <canvas id="regionChart" role="img" aria-label="Donut chart showing revenue split: North America 48%, Europe 31%, APAC 21%">North America 48%, Europe 31%, APAC 21%.</canvas>
+            </div>
+            <div class="chart-legend" style="margin-top:8px;margin-bottom:0">
+              <span class="legend-item"><span class="legend-dot" style="background:#185FA5"></span>NA 48%</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#1D9E75"></span>EU 31%</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f2c811"></span>APAC 21%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="charts-row-b">
+          <div class="table-card">
+            <div class="chart-title">Top products by revenue</div>
+            <table class="db-table" aria-label="Top products by revenue">
+              <thead><tr><th>Product</th><th>Revenue</th><th>Trend</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Adventure Works Helmet</td><td>$842K</td><td><div class="bar-mini" style="width:90%"></div></td><td><span class="badge badge-green">On track</span></td></tr>
+                <tr><td>Mountain Bike Pro</td><td>$710K</td><td><div class="bar-mini" style="width:76%;background:#1D9E75"></div></td><td><span class="badge badge-green">On track</span></td></tr>
+                <tr><td>Road Frame – Black</td><td>$534K</td><td><div class="bar-mini" style="width:57%;background:#1D9E75"></div></td><td><span class="badge badge-amber">Watch</span></td></tr>
+                <tr><td>Touring Gloves, M</td><td>$398K</td><td><div class="bar-mini" style="width:43%;background:#f2c811"></div></td><td><span class="badge badge-amber">Watch</span></td></tr>
+                <tr><td>Sport-100 Helmet, Red</td><td>$211K</td><td><div class="bar-mini" style="width:23%;background:#c0392b"></div></td><td><span class="badge badge-red">At risk</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Gross margin by category</div>
+            <div style="position:relative;width:100%;height:160px">
+              <canvas id="marginChart" role="img" aria-label="Horizontal bar chart showing gross margin percentages: Helmets 58%, Bikes 44%, Clothing 51%, Accessories 62%, Frames 38%">Gross margin by product category.</canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="p-sales">
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">YTD Sales</div><div class="kpi-value">$3.24M</div><div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +22.1%</div></div>
+          <div class="kpi-card"><div class="kpi-label">Avg Order Value</div><div class="kpi-value">$376</div><div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +5.8%</div></div>
+          <div class="kpi-card"><div class="kpi-label">Quota Attainment</div><div class="kpi-value">94.2%</div><div class="kpi-delta down"><i class="ti ti-arrow-down-right" aria-hidden="true"></i> −2.1pp</div></div>
+          <div class="kpi-card"><div class="kpi-label">Win Rate</div><div class="kpi-value">41.8%</div><div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +3.2pp</div></div>
+        </div>
+        <div class="charts-row" style="grid-template-columns:1fr 1fr">
+          <div class="chart-card">
+            <div class="chart-title">Weekly sales pipeline</div>
+            <div style="position:relative;width:100%;height:190px">
+              <canvas id="pipelineChart" role="img" aria-label="Stacked bar chart showing weekly sales pipeline by stage: Qualified, Proposal, Negotiation, Won">Weekly pipeline breakdown.</canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Sales by channel</div>
+            <div style="position:relative;width:100%;height:190px">
+              <canvas id="channelChart" role="img" aria-label="Bar chart comparing online, reseller, and direct sales channels">Sales channel comparison.</canvas>
+            </div>
+          </div>
+        </div>
+        <div class="table-card" style="margin-top:12px">
+          <div class="chart-title">Sales rep leaderboard</div>
+          <table class="db-table" aria-label="Sales rep performance">
+            <thead><tr><th>#</th><th>Rep</th><th>Region</th><th>Quota</th><th>Attainment</th><th>Progress</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Linda Mitchell</td><td>NA</td><td>$400K</td><td>112%</td><td><div class="progress-wrap"><div class="progress-fill" style="width:100%;background:#1D9E75"></div></div></td></tr>
+              <tr><td>2</td><td>Jae Pak</td><td>APAC</td><td>$350K</td><td>98%</td><td><div class="progress-wrap"><div class="progress-fill" style="width:98%;background:#185FA5"></div></div></td></tr>
+              <tr><td>3</td><td>Ranjit Varkey</td><td>EU</td><td>$380K</td><td>89%</td><td><div class="progress-wrap"><div class="progress-fill" style="width:89%;background:#f2c811"></div></div></td></tr>
+              <tr><td>4</td><td>Syed Abbas</td><td>NA</td><td>$420K</td><td>76%</td><td><div class="progress-wrap"><div class="progress-fill" style="width:76%;background:#f2c811"></div></div></td></tr>
+              <tr><td>5</td><td>Michael Blythe</td><td>EU</td><td>$300K</td><td>61%</td><td><div class="progress-wrap"><div class="progress-fill" style="width:61%;background:#c0392b"></div></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="page" id="p-customers">
+        <div class="kpi-row">
+          <div class="kpi-card"><div class="kpi-label">Total Customers</div><div class="kpi-value">18,484</div><div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +9.4%</div></div>
+          <div class="kpi-card"><div class="kpi-label">New this year</div><div class="kpi-value">3,102</div><div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +14.7%</div></div>
+          <div class="kpi-card"><div class="kpi-label">Churn Rate</div><div class="kpi-value">5.8%</div><div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> −1.1pp</div></div>
+          <div class="kpi-card"><div class="kpi-label">CLV (avg)</div><div class="kpi-value">$1,240</div><div class="kpi-delta up"><i class="ti ti-arrow-up-right" aria-hidden="true"></i> +8.2%</div></div>
+        </div>
+        <div class="charts-row" style="grid-template-columns:1fr 1fr">
+          <div class="chart-card">
+            <div class="chart-title">Customer acquisition trend</div>
+            <div style="position:relative;width:100%;height:190px">
+              <canvas id="acqChart" role="img" aria-label="Line chart showing monthly new customer acquisition over 12 months">Monthly new customer acquisition.</canvas>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">RFM segment distribution</div>
+            <div style="position:relative;width:100%;height:190px">
+              <canvas id="rfmChart" role="img" aria-label="Donut chart of RFM segments: Champions, Loyal, At-Risk, Hibernating, Lost">RFM customer segment breakdown.</canvas>
+            </div>
+            <div class="chart-legend" style="margin-top:8px;margin-bottom:0">
+              <span class="legend-item"><span class="legend-dot" style="background:#1D9E75"></span>Champions</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#185FA5"></span>Loyal</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#f2c811"></span>At-Risk</span>
+              <span class="legend-item"><span class="legend-dot" style="background:#c0392b"></span>Lost</span>
+            </div>
+          </div>
+        </div>
+        <div class="insight-row" style="margin-top:12px">
+          <div class="insight-card"><div class="insight-icon" aria-hidden="true"><i class="ti ti-star" style="color:#f2c811;font-size:18px"></i></div><div class="insight-title">High-value cluster</div><div class="insight-desc">Top 5% of customers generate 38% of total revenue — focus retention here.</div></div>
+          <div class="insight-card"><div class="insight-icon" aria-hidden="true"><i class="ti ti-alert-triangle" style="color:#c0392b;font-size:18px"></i></div><div class="insight-title">At-risk segment</div><div class="insight-desc">2,140 customers inactive 90+ days. Win-back campaign recommended.</div></div>
+          <div class="insight-card"><div class="insight-icon" aria-hidden="true"><i class="ti ti-chart-line" style="color:#1D9E75;font-size:18px"></i></div><div class="insight-title">APAC growth</div><div class="insight-desc">APAC new customer growth at +29% YoY — fastest expanding market.</div></div>
+        </div>
+      </div>
+
+      <div class="page" id="p-dax">
+        <div style="margin-bottom:10px;font-size:12px;color:var(--color-text-secondary)">Common DAX measures used in this report</div>
+        <div class="dax-card">
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Total Revenue (with time intelligence)</div>
+          <pre><span class="dax-fn">Total Revenue</span> =
+<span class="dax-kw">CALCULATE</span>(
+    <span class="dax-kw">SUM</span>( Sales[SalesAmount] ),
+    <span class="dax-kw">USERELATIONSHIP</span>( Sales[OrderDate], 'Date'[Date] )
+)</pre>
+        </div>
+        <div class="dax-card">
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">YoY Revenue Growth %</div>
+          <pre><span class="dax-fn">Revenue YoY %</span> =
+<span class="dax-kw">VAR</span> _curr = [Total Revenue]
+<span class="dax-kw">VAR</span> _prev = <span class="dax-kw">CALCULATE</span>( [Total Revenue], <span class="dax-kw">SAMEPERIODLASTYEAR</span>( 'Date'[Date] ) )
+<span class="dax-kw">RETURN</span>
+<span class="dax-kw">DIVIDE</span>( _curr - _prev, _prev, 0 )</pre>
+        </div>
+        <div class="dax-card">
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Gross Margin %</div>
+          <pre><span class="dax-fn">Gross Margin %</span> =
+<span class="dax-kw">DIVIDE</span>(
+    <span class="dax-kw">SUM</span>( Sales[SalesAmount] ) - <span class="dax-kw">SUM</span>( Sales[TotalProductCost] ),
+    <span class="dax-kw">SUM</span>( Sales[SalesAmount] ),
+    0
+)</pre>
+        </div>
+        <div class="dax-card">
+          <div style="font-size:11px;color:rgba(255,255,255,0.5);margin-bottom:6px">Customer Lifetime Value</div>
+          <pre><span class="dax-fn">CLV</span> =
+<span class="dax-kw">AVERAGEX</span>(
+    <span class="dax-kw">VALUES</span>( Customer[CustomerKey] ),
+    <span class="dax-kw">CALCULATE</span>( <span class="dax-kw">SUM</span>( Sales[SalesAmount] ) )
+)</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let activeRegion = 'All';
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const baseRev = [310,295,380,420,445,510,490,530,580,560,620,680];
+const baseTarget = [330,330,360,400,430,490,500,520,560,570,600,640];
+
+function filterData(arr, region) {
+  const factors = { All:1, NA:0.48, EU:0.31, APAC:0.21 };
+  return arr.map(v => Math.round(v * factors[region]));
+}
+
+function setNav(btn, page) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const map = {overview:'p-overview',sales:'p-sales',customers:'p-customers',dax:'p-dax'};
+  const tabs = document.querySelectorAll('.db-tab');
+  const pages = Object.values(map);
+  const idx = Object.keys(map).indexOf(page);
+  tabs.forEach((t,i) => t.classList.toggle('active', i===idx));
+  document.querySelectorAll('.page').forEach((p,i) => p.classList.toggle('active', p.id===map[page]));
+}
+
+function setPage(tab, pageId) {
+  document.querySelectorAll('.db-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id===pageId));
+  const navMap = {'p-overview':0,'p-sales':1,'p-customers':2,'p-dax':3};
+  const navBtns = document.querySelectorAll('.nav-btn:not([title="Settings"])');
+  navBtns.forEach((b,i) => b.classList.toggle('active', i===navMap[pageId]));
+}
+
+function toggleChip(btn, region) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  activeRegion = region;
+  applyFilters();
+}
+
+function applyFilters() {
+  const yr = document.getElementById('yearFilter').value;
+  const multiplier = yr === '2023' ? 0.84 : yr === '2022' ? 0.71 : 1;
+  const rev = filterData(baseRev.map(v => Math.round(v*multiplier)), activeRegion);
+  const tgt = filterData(baseTarget.map(v => Math.round(v*multiplier)), activeRegion);
+  const total = rev.reduce((a,b)=>a+b,0);
+  const fmtM = v => '$'+(v/1000).toFixed(2)+'M';
+  document.getElementById('kpi-rev').textContent = fmtM(total);
+  if (revenueChart) {
+    revenueChart.data.datasets[0].data = rev;
+    revenueChart.data.datasets[1].data = tgt;
+    revenueChart.update('none');
+  }
+}
+
+let revenueChart, regionChart, marginChart, pipelineChart, channelChart, acqChart, rfmChart;
+
+function initCharts() {
+  const rev = filterData(baseRev, 'All');
+  const tgt = filterData(baseTarget, 'All');
+
+  revenueChart = new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Revenue', data: rev, backgroundColor: '#185FA5', borderRadius: 3, barPercentage: 0.6 },
+        { label: 'Target', data: tgt, type: 'line', borderColor: '#f2c811', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 0, tension: 0.3 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => '$' + ctx.parsed.y + 'K' } } },
+      scales: {
+        x: { ticks: { font: { size: 10 }, color: '#888', autoSkip: false, maxRotation: 0 }, grid: { display: false } },
+        y: { ticks: { font: { size: 10 }, color: '#888', callback: v => '$'+v+'K' }, grid: { color: 'rgba(128,128,128,0.1)' } }
+      }
+    }
+  });
+
+  regionChart = new Chart(document.getElementById('regionChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['North America','Europe','APAC'],
+      datasets: [{ data: [48,31,21], backgroundColor: ['#185FA5','#1D9E75','#f2c811'], borderWidth: 0, hoverOffset: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '68%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed + '%' } } }
+    }
+  });
+
+  marginChart = new Chart(document.getElementById('marginChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Helmets','Clothing','Bikes','Accessories','Frames'],
+      datasets: [{ data: [58,51,44,62,38], backgroundColor: ['#1D9E75','#185FA5','#185FA5','#1D9E75','#c0392b'], borderRadius: 3, barPercentage: 0.6 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.x + '%' } } },
+      scales: {
+        x: { ticks: { font: { size: 10 }, color: '#888', callback: v => v+'%' }, grid: { color: 'rgba(128,128,128,0.1)' }, max: 80 },
+        y: { ticks: { font: { size: 10 }, color: '#888' }, grid: { display: false } }
+      }
+    }
+  });
+
+  const weeks = ['W1','W2','W3','W4','W5','W6','W7','W8'];
+  pipelineChart = new Chart(document.getElementById('pipelineChart'), {
+    type: 'bar',
+    data: {
+      labels: weeks,
+      datasets: [
+        { label: 'Won', data: [42,38,55,61,48,70,65,82], backgroundColor: '#1D9E75', borderRadius: 2 },
+        { label: 'Negotiation', data: [28,32,41,35,44,52,48,60], backgroundColor: '#185FA5', borderRadius: 2 },
+        { label: 'Proposal', data: [55,60,48,72,66,58,80,70], backgroundColor: '#f2c811', borderRadius: 2 },
+        { label: 'Qualified', data: [80,75,90,85,100,95,88,110], backgroundColor: 'rgba(128,128,128,0.25)', borderRadius: 2 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, stacked: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { stacked: true, ticks: { font:{size:10}, color:'#888' }, grid:{display:false} },
+        y: { stacked: true, ticks: { font:{size:10}, color:'#888' }, grid:{color:'rgba(128,128,128,0.1)'} }
+      }
+    }
+  });
+
+  channelChart = new Chart(document.getElementById('channelChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Online','Reseller','Direct','Distributor'],
+      datasets: [
+        { label: '2024', data: [1840, 1420, 920, 640], backgroundColor: '#185FA5', borderRadius: 3, barPercentage: 0.5 },
+        { label: '2023', data: [1520, 1300, 870, 590], backgroundColor: 'rgba(24,95,165,0.3)', borderRadius: 3, barPercentage: 0.5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': $' + ctx.parsed.y + 'K' } } },
+      scales: {
+        x: { ticks:{font:{size:10},color:'#888'}, grid:{display:false} },
+        y: { ticks:{font:{size:10},color:'#888',callback:v=>'$'+v+'K'}, grid:{color:'rgba(128,128,128,0.1)'} }
+      }
+    }
+  });
+
+  acqChart = new Chart(document.getElementById('acqChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'New customers',
+        data: [210,198,245,280,262,310,295,330,352,341,388,410],
+        borderColor: '#1D9E75', backgroundColor: 'rgba(29,158,117,0.1)',
+        borderWidth: 2, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#1D9E75'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks:{font:{size:10},color:'#888',autoSkip:false,maxRotation:0}, grid:{display:false} },
+        y: { ticks:{font:{size:10},color:'#888'}, grid:{color:'rgba(128,128,128,0.1)'} }
+      }
+    }
+  });
+
+  rfmChart = new Chart(document.getElementById('rfmChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Champions','Loyal','At-Risk','Hibernating','Lost'],
+      datasets: [{ data: [22,31,19,14,14], backgroundColor: ['#1D9E75','#185FA5','#f2c811','#888','#c0392b'], borderWidth: 0, hoverOffset: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed + '%' } } }
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', initCharts);
+setTimeout(initCharts, 100);
+</script>
