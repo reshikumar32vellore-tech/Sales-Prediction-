@@ -1,0 +1,885 @@
+
+<h2 class="sr-only">PRJ-03 Lab Systems Toolkit — interactive dashboard with Bash, Windows, and Networking script categories</h2>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ff-display: 'Syne', sans-serif;
+    --ff-mono: 'JetBrains Mono', monospace;
+    --terminal-bg: #0d1117;
+    --terminal-green: #4ade80;
+    --terminal-dim: #3d5a47;
+    --terminal-border: #1e3a2a;
+    --tag-height: 22px;
+  }
+
+  .root {
+    background: var(--color-background-tertiary);
+    padding: 1.5rem;
+    min-height: 100vh;
+    font-family: var(--ff-display);
+  }
+
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .header-left {}
+
+  .eyebrow {
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .title {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--color-text-primary);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .title span {
+    color: #16a34a;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    margin-top: 4px;
+    font-family: var(--ff-mono);
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-family: var(--ff-mono);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-pill .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #16a34a;
+    flex-shrink: 0;
+  }
+
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.25rem;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 4px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 7px 12px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    font-family: var(--ff-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { background: var(--color-background-primary); color: var(--color-text-primary); }
+
+  .tab.active {
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    border: 0.5px solid var(--color-border-secondary);
+  }
+
+  .tab.bash.active { color: #16a34a; border-color: #16a34a44; }
+  .tab.windows.active { color: #3b82f6; border-color: #3b82f644; }
+  .tab.networking.active { color: #f59e0b; border-color: #f59e0b44; }
+
+  .tab i { font-size: 14px; }
+
+  .scripts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+
+  @media (max-width: 520px) { .scripts-grid { grid-template-columns: 1fr; } }
+
+  .script-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .script-card:hover { border-color: var(--color-border-primary); }
+  .script-card.selected { border-width: 1.5px; }
+  .script-card.selected.bash { border-color: #16a34a; }
+  .script-card.selected.windows { border-color: #3b82f6; }
+  .script-card.selected.networking { border-color: #f59e0b; }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .card-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .bash .card-icon { background: #dcfce7; color: #16a34a; }
+  .windows .card-icon { background: #dbeafe; color: #3b82f6; }
+  .networking .card-icon { background: #fef3c7; color: #d97706; }
+
+  .card-badge {
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .bash .card-badge { background: #dcfce7; color: #15803d; }
+  .windows .card-badge { background: #dbeafe; color: #1d4ed8; }
+  .networking .card-badge { background: #fef3c7; color: #92400e; }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    line-height: 1.3;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+  }
+
+  .terminal-pane {
+    background: #0d1117;
+    border-radius: var(--border-radius-lg);
+    border: 0.5px solid #1e3a2a;
+    overflow: hidden;
+  }
+
+  .terminal-bar {
+    background: #161b22;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 0.5px solid #1e3a2a;
+  }
+
+  .terminal-dots { display: flex; gap: 5px; }
+  .terminal-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .terminal-dots span:nth-child(1) { background: #ff5f57; }
+  .terminal-dots span:nth-child(2) { background: #febc2e; }
+  .terminal-dots span:nth-child(3) { background: #28c840; }
+
+  .terminal-filename {
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    color: #58a6ff;
+    flex: 1;
+  }
+
+  .copy-btn {
+    background: transparent;
+    border: 0.5px solid #1e3a2a;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    color: #4ade80;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+    transition: background 0.1s;
+  }
+  .copy-btn:hover { background: #1e3a2a; }
+  .copy-btn i { font-size: 12px; }
+
+  .terminal-code {
+    padding: 16px 18px;
+    font-family: var(--ff-mono);
+    font-size: 12px;
+    line-height: 1.8;
+    color: #e6edf3;
+    overflow-x: auto;
+    white-space: pre;
+    min-height: 180px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .tc-comment { color: #6a9955; }
+  .tc-cmd { color: #79c0ff; }
+  .tc-flag { color: #ffa657; }
+  .tc-string { color: #a5d6ff; }
+  .tc-var { color: #f2cc60; }
+  .tc-kw { color: #ff7b72; }
+  .tc-prompt { color: #4ade80; }
+  .tc-out { color: #8b949e; }
+
+  .sop-section {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 14px 16px;
+    margin-top: 10px;
+  }
+
+  .sop-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text-primary);
+    font-family: var(--ff-mono);
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .sop-title i { font-size: 14px; color: var(--color-text-secondary); }
+
+  .sop-steps { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+
+  .sop-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+  }
+
+  .step-num {
+    min-width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-secondary);
+    font-family: var(--ff-mono);
+    font-size: 10px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--color-text-primary);
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  .panel-header {
+    font-family: var(--ff-mono);
+    font-size: 11px;
+    color: var(--color-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+</style>
+
+<div class="root">
+  <div class="header">
+    <div class="header-left">
+      <div class="eyebrow">PRJ — 03 · Systems · Education</div>
+      <div class="title">Lab Systems <span>Toolkit</span></div>
+      <div class="subtitle">Bash · Windows · Networking</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-pill"><span class="dot"></span>12 Scripts</div>
+      <div class="stat-pill"><span class="dot" style="background:#3b82f6"></span>6 SOPs</div>
+      <div class="stat-pill"><span class="dot" style="background:#f59e0b"></span>3 Modules</div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab bash active" onclick="switchTab('bash', this)"><i class="ti ti-terminal-2" aria-hidden="true"></i>Bash Scripts</button>
+    <button class="tab windows" onclick="switchTab('windows', this)"><i class="ti ti-brand-windows" aria-hidden="true"></i>Windows</button>
+    <button class="tab networking" onclick="switchTab('networking', this)"><i class="ti ti-network" aria-hidden="true"></i>Networking</button>
+  </div>
+
+  <div id="pane-bash">
+    <div class="panel-header">Select a script to view</div>
+    <div class="scripts-grid" id="bash-grid"></div>
+    <div class="terminal-pane" id="bash-terminal">
+      <div class="terminal-bar">
+        <div class="terminal-dots"><span></span><span></span><span></span></div>
+        <div class="terminal-filename" id="bash-fname">setup_lab.sh</div>
+        <button class="copy-btn" onclick="copyCode('bash-code')"><i class="ti ti-copy" aria-hidden="true"></i>Copy</button>
+      </div>
+      <div class="terminal-code" id="bash-code"></div>
+    </div>
+    <div class="sop-section">
+      <div class="sop-title"><i class="ti ti-list-check" aria-hidden="true"></i>SOP — Student Lab Setup</div>
+      <ol class="sop-steps" id="bash-sop"></ol>
+    </div>
+  </div>
+
+  <div id="pane-windows" style="display:none">
+    <div class="panel-header">Select a script to view</div>
+    <div class="scripts-grid" id="win-grid"></div>
+    <div class="terminal-pane" id="win-terminal">
+      <div class="terminal-bar">
+        <div class="terminal-dots"><span></span><span></span><span></span></div>
+        <div class="terminal-filename" id="win-fname">lab_setup.ps1</div>
+        <button class="copy-btn" onclick="copyCode('win-code')"><i class="ti ti-copy" aria-hidden="true"></i>Copy</button>
+      </div>
+      <div class="terminal-code" id="win-code"></div>
+    </div>
+    <div class="sop-section">
+      <div class="sop-title"><i class="ti ti-list-check" aria-hidden="true"></i>SOP — Windows Lab Admin</div>
+      <ol class="sop-steps" id="win-sop"></ol>
+    </div>
+  </div>
+
+  <div id="pane-networking" style="display:none">
+    <div class="panel-header">Select a script to view</div>
+    <div class="scripts-grid" id="net-grid"></div>
+    <div class="terminal-pane" id="net-terminal">
+      <div class="terminal-bar">
+        <div class="terminal-dots"><span></span><span></span><span></span></div>
+        <div class="terminal-filename" id="net-fname">net_diag.sh</div>
+        <button class="copy-btn" onclick="copyCode('net-code')"><i class="ti ti-copy" aria-hidden="true"></i>Copy</button>
+      </div>
+      <div class="terminal-code" id="net-code"></div>
+    </div>
+    <div class="sop-section">
+      <div class="sop-title"><i class="ti ti-list-check" aria-hidden="true"></i>SOP — Network Troubleshooting</div>
+      <ol class="sop-steps" id="net-sop"></ol>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  bash: {
+    scripts: [
+      {
+        id: 'setup',
+        icon: 'ti-terminal-2',
+        title: 'Lab Setup',
+        desc: 'Initialize student environment, create home dirs, set permissions',
+        badge: 'Setup',
+        filename: 'setup_lab.sh',
+        code: [
+          ['comment','#!/bin/bash'],
+          ['comment','# PRJ-03 · Lab Setup Script'],
+          ['comment','# Creates student accounts & directories'],
+          ['prompt',''],
+          ['kw','#!/usr/bin/env bash'],
+          ['cmd','STUDENTS'],['var','=(student01 student02 student03 student04)'],
+          ['cmd','BASE_DIR'],['var','="/home/labusers"'],
+          ['prompt',''],
+          ['kw','for'],['cmd',' user '],['kw','in'],['var',' "${STUDENTS[@]}"'],['kw','; do'],
+          ['prompt','  '],['cmd','useradd'],['flag',' -m -s /bin/bash -G labgroup '],['var','"$user"'],
+          ['prompt','  '],['cmd','mkdir'],['flag',' -p '],['string','"$BASE_DIR/$user/Desktop"'],
+          ['prompt','  '],['cmd','chmod'],['flag',' 700 '],['var','"$BASE_DIR/$user"'],
+          ['prompt','  '],['out','echo "✓ Created $user"'],
+          ['kw','done'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "Lab setup complete."'],
+        ]
+      },
+      {
+        id: 'audit',
+        icon: 'ti-shield-check',
+        title: 'Audit & Health',
+        desc: 'Check disk usage, running procs, and system health across lab machines',
+        badge: 'Audit',
+        filename: 'lab_health.sh',
+        code: [
+          ['comment','#!/bin/bash'],
+          ['comment','# PRJ-03 · Lab Health Audit'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== DISK USAGE ==="'],
+          ['cmd','df'],['flag',' -h '],['var','/home'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== TOP PROCESSES ==="'],
+          ['cmd','ps aux'],['flag',' --sort=-%cpu '],['var','| head -10'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== MEMORY ==="'],
+          ['cmd','free'],['flag',' -h'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== FAILED SERVICES ==="'],
+          ['cmd','systemctl'],['flag',' --failed'],
+          ['prompt',''],
+          ['out','# Outputs saved to /var/log/lab_audit.log'],
+          ['cmd','} | tee'],['flag',' /var/log/lab_audit.log'],
+        ]
+      },
+      {
+        id: 'cleanup',
+        icon: 'ti-trash',
+        title: 'Session Cleanup',
+        desc: 'Wipe temp files, reset home dirs, kill stale sessions after class',
+        badge: 'Cleanup',
+        filename: 'cleanup.sh',
+        code: [
+          ['comment','#!/bin/bash'],
+          ['comment','# PRJ-03 · Session Cleanup Script'],
+          ['prompt',''],
+          ['cmd','LABUSERS'],['var','=$(getent group labgroup | cut -d: -f4 | tr , " ")'],
+          ['prompt',''],
+          ['kw','for'],['cmd',' user '],['kw','in'],['var',' $LABUSERS'],['kw','; do'],
+          ['prompt','  '],['comment','# Kill active sessions'],
+          ['prompt','  '],['cmd','pkill'],['flag',' -u '],['var','"$user"'],
+          ['prompt','  '],['comment','# Clear temp files'],
+          ['prompt','  '],['cmd','rm -rf'],['string',' "/tmp/$user-*"'],
+          ['prompt','  '],['cmd','rm -rf'],['string',' "/home/$user/.cache/*"'],
+          ['prompt','  '],['cmd','rm -rf'],['string',' "/home/$user/Desktop/*"'],
+          ['prompt','  '],['out','echo "✓ Cleaned $user"'],
+          ['kw','done'],
+        ]
+      },
+      {
+        id: 'update',
+        icon: 'ti-refresh',
+        title: 'Batch Updater',
+        desc: 'Run apt updates across all lab machines via SSH in parallel',
+        badge: 'Update',
+        filename: 'batch_update.sh',
+        code: [
+          ['comment','#!/bin/bash'],
+          ['comment','# PRJ-03 · Batch Lab Updater (SSH parallel)'],
+          ['prompt',''],
+          ['cmd','HOSTS'],['var','=(lab-pc-01 lab-pc-02 lab-pc-03 lab-pc-04)'],
+          ['cmd','SSH_KEY'],['var','="/etc/lab/id_rsa_lab"'],
+          ['prompt',''],
+          ['kw','for'],['cmd',' host '],['kw','in'],['var',' "${HOSTS[@]}"'],['kw','; do'],
+          ['prompt','  ('],
+          ['prompt','    '],['cmd','ssh'],['flag',' -i "$SSH_KEY" -o StrictHostKeyChecking=no \\'],
+          ['prompt','      '],['var','"labadmin@$host" \\'],
+          ['prompt','      '],['string','"sudo apt-get update -y && sudo apt-get upgrade -y"'],
+          ['prompt','    '],['out','echo "✓ Updated $host"'],
+          ['prompt','  ) &'],
+          ['kw','done'],
+          ['prompt',''],
+          ['cmd','wait'],
+          ['cmd','echo'],['string',' "All hosts updated."'],
+        ]
+      }
+    ],
+    sop: [
+      'Power on all machines 10 min before class starts.',
+      'Run <code>setup_lab.sh</code> as root to provision student accounts.',
+      'Distribute credentials via printed slip or LMS announcement.',
+      'After class, run <code>cleanup.sh</code> to reset all sessions.',
+      'Log any machine faults in <code>/var/log/lab_incidents.log</code>.',
+      'Run <code>batch_update.sh</code> every Friday during off-hours.'
+    ]
+  },
+
+  windows: {
+    scripts: [
+      {
+        id: 'deploy',
+        icon: 'ti-brand-windows',
+        title: 'Lab Deploy',
+        desc: 'Create local student accounts, set policies, map shared drives',
+        badge: 'Deploy',
+        filename: 'lab_setup.ps1',
+        code: [
+          ['comment','# PRJ-03 · Windows Lab Deploy (PowerShell)'],
+          ['prompt',''],
+          ['var','$Students'],['cmd',' = @("student01","student02","student03","student04")'],
+          ['var','$Password'],['cmd',' = ConvertTo-SecureString'],['string',' "Lab@2025!" '],['flag','-AsPlainText -Force'],
+          ['prompt',''],
+          ['kw','foreach'],['cmd',' ($user '],['kw','in'],['cmd',' $Students) {'],
+          ['prompt','  '],['cmd','New-LocalUser'],['flag',' -Name '],['var','$user'],['flag',' -Password '],['var','$Password'],['flag',' -NoPasswordExpiration'],
+          ['prompt','  '],['cmd','Add-LocalGroupMember'],['flag',' -Group '],['string','"LabStudents"'],['flag',' -Member '],['var','$user'],
+          ['prompt','  '],['cmd','New-Item'],['flag',' -ItemType Directory '],['string','"C:\\LabHome\\$user"'],
+          ['prompt','  '],['out','Write-Host "✓ Created $user" -ForegroundColor Green'],
+          ['cmd','}'],
+          ['prompt',''],
+          ['comment','# Map shared drive'],
+          ['cmd','New-PSDrive'],['flag',' -Name "L" -PSProvider FileSystem -Root'],['string','"\\\\server\\labshare"'],
+        ]
+      },
+      {
+        id: 'gpo',
+        icon: 'ti-lock',
+        title: 'Policy Lockdown',
+        desc: 'Apply Group Policy restrictions for student user accounts',
+        badge: 'Security',
+        filename: 'apply_gpo.ps1',
+        code: [
+          ['comment','# PRJ-03 · GPO Restrictions for Lab Students'],
+          ['prompt',''],
+          ['kw','Import-Module'],['cmd',' GroupPolicy'],
+          ['prompt',''],
+          ['var','$GPO'],['cmd',' = '],['cmd','New-GPO'],['flag',' -Name '],['string','"LabStudentPolicy"'],
+          ['prompt',''],
+          ['comment','# Disable Control Panel'],
+          ['cmd','Set-GPRegistryValue'],['flag',' -Name'],['var',' $GPO.DisplayName '],['flag','`'],
+          ['prompt','  '],['flag','-Key'],['string',' "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer" `'],
+          ['prompt','  '],['flag','-ValueName'],['string',' "NoControlPanel" -Type DWord -Value 1'],
+          ['prompt',''],
+          ['comment','# Disable USB storage'],
+          ['cmd','Set-GPRegistryValue'],['flag',' -Name'],['var',' $GPO.DisplayName '],['flag','`'],
+          ['prompt','  '],['flag','-Key'],['string',' "HKLM:\\System\\CurrentControlSet\\Services\\USBSTOR" `'],
+          ['prompt','  '],['flag','-ValueName'],['string',' "Start" -Type DWord -Value 4'],
+          ['prompt',''],
+          ['cmd','Write-Host'],['string',' "GPO applied." '],['flag','-ForegroundColor Cyan'],
+        ]
+      },
+      {
+        id: 'cleanup_win',
+        icon: 'ti-eraser',
+        title: 'Session Reset',
+        desc: 'Log off students, clear profiles and temp data after each class',
+        badge: 'Cleanup',
+        filename: 'reset_sessions.ps1',
+        code: [
+          ['comment','# PRJ-03 · Windows Session Reset'],
+          ['prompt',''],
+          ['var','$LabGroup'],['cmd',' = '],['string','"LabStudents"'],
+          ['var','$Members'],['cmd',' = Get-LocalGroupMember '],['var','-Group $LabGroup'],
+          ['prompt',''],
+          ['kw','foreach'],['cmd',' ($m '],['kw','in'],['cmd',' $Members) {'],
+          ['prompt','  '],['var','$name'],['cmd',' = $m.Name.Split("\\")[1]'],
+          ['prompt','  '],['comment','# Log off if active'],
+          ['prompt','  '],['cmd','query session '],['var','$name'],['cmd',' | Where-Object { $_ } | ForEach-Object {'],
+          ['prompt','    '],['cmd','logoff ($_.Split()[2])'],
+          ['prompt','  }'],
+          ['prompt','  '],['comment','# Clear temp'],
+          ['prompt','  '],['cmd','Remove-Item'],['flag',' -Path'],['string','"C:\\LabHome\\$name\\*"'],['flag',' -Recurse -Force -EA SilentlyContinue'],
+          ['cmd','}'],
+          ['cmd','Write-Host'],['string',' "Sessions cleared." '],['flag','-ForegroundColor Green'],
+        ]
+      },
+      {
+        id: 'audit_win',
+        icon: 'ti-report-analytics',
+        title: 'Health Report',
+        desc: 'Export system health, event log errors, and disk summary to CSV',
+        badge: 'Audit',
+        filename: 'health_report.ps1',
+        code: [
+          ['comment','# PRJ-03 · Windows Health Report'],
+          ['prompt',''],
+          ['var','$out'],['cmd',' = '],['string','"C:\\LabLogs\\health_$(Get-Date -f yyyyMMdd).csv"'],
+          ['prompt',''],
+          ['var','$report'],['cmd',' = @()'],
+          ['prompt',''],
+          ['var','$report'],['cmd',' += Get-WmiObject Win32_LogicalDisk | Select-Object DeviceID,FreeSpace,Size'],
+          ['var','$report'],['cmd',' += Get-EventLog'],['flag',' -LogName System -EntryType Error -Newest 20'],
+          ['prompt',''],
+          ['var','$report'],['cmd',' | Export-Csv'],['flag',' -Path'],['var',' $out '],['flag','-NoTypeInformation'],
+          ['cmd','Write-Host'],['string','"Report saved to $out"'],['flag',' -ForegroundColor Cyan'],
+        ]
+      }
+    ],
+    sop: [
+      'Log in as <code>labadmin</code> before students arrive.',
+      'Run <code>lab_setup.ps1</code> as Administrator to provision accounts.',
+      'Apply <code>apply_gpo.ps1</code> to enforce restrictions on student accounts.',
+      'After session ends, run <code>reset_sessions.ps1</code> to log off and clean up.',
+      'Run <code>health_report.ps1</code> weekly; store CSV in <code>\\\\server\\labreports</code>.',
+      'Escalate hardware faults to IT within 24 hours using the incident form.'
+    ]
+  },
+
+  networking: {
+    scripts: [
+      {
+        id: 'diag',
+        icon: 'ti-wifi',
+        title: 'Net Diagnostics',
+        desc: 'Ping sweep, DNS check, gateway test for the entire lab subnet',
+        badge: 'Diagnose',
+        filename: 'net_diag.sh',
+        code: [
+          ['comment','#!/bin/bash'],
+          ['comment','# PRJ-03 · Lab Network Diagnostics'],
+          ['prompt',''],
+          ['cmd','SUBNET'],['var','="192.168.10"'],
+          ['cmd','GATEWAY'],['var','="192.168.10.1"'],
+          ['cmd','DNS'],['var','="8.8.8.8"'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== GATEWAY PING ==="'],
+          ['cmd','ping'],['flag',' -c 3 '],['var','$GATEWAY'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== DNS RESOLUTION ==="'],
+          ['cmd','nslookup'],['string',' google.com '],['var','$DNS'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== SUBNET PING SWEEP ==="'],
+          ['kw','for'],['cmd',' i '],['kw','in'],['cmd',' $(seq 1 30)'],['kw','; do'],
+          ['prompt','  '],['cmd','ping'],['flag',' -c 1 -W 1 '],['var','"$SUBNET.$i" '],['out','&>/dev/null && echo "UP: $SUBNET.$i"'],
+          ['kw','done'],
+        ]
+      },
+      {
+        id: 'dhcp',
+        icon: 'ti-server',
+        title: 'DHCP & DNS Setup',
+        desc: 'Configure dnsmasq for local DHCP and DNS in isolated lab network',
+        badge: 'Config',
+        filename: 'setup_dnsmasq.sh',
+        code: [
+          ['comment','#!/bin/bash'],
+          ['comment','# PRJ-03 · dnsmasq DHCP+DNS for Lab Network'],
+          ['prompt',''],
+          ['cmd','apt-get install'],['flag',' -y '],['string','dnsmasq'],
+          ['prompt',''],
+          ['cmd','cat > /etc/dnsmasq.conf'],['flag',' <<EOF'],
+          ['string','interface=eth0'],
+          ['string','dhcp-range=192.168.10.100,192.168.10.200,12h'],
+          ['string','dhcp-option=3,192.168.10.1'],
+          ['string','dhcp-option=6,8.8.8.8,8.8.4.4'],
+          ['string','domain=lab.local'],
+          ['string','local=/lab.local/'],
+          ['flag','EOF'],
+          ['prompt',''],
+          ['cmd','systemctl restart dnsmasq'],
+          ['cmd','systemctl enable dnsmasq'],
+          ['cmd','echo'],['string',' "dnsmasq configured and started."'],
+        ]
+      },
+      {
+        id: 'firewall',
+        icon: 'ti-shield',
+        title: 'Firewall Rules',
+        desc: 'Apply iptables rules to isolate lab VLAN and restrict student traffic',
+        badge: 'Security',
+        filename: 'lab_iptables.sh',
+        code: [
+          ['comment','#!/bin/bash'],
+          ['comment','# PRJ-03 · Lab VLAN Firewall Rules'],
+          ['prompt',''],
+          ['cmd','IPT'],['var','="iptables"'],
+          ['cmd','LAB_IF'],['var','="eth1"'],
+          ['prompt',''],
+          ['comment','# Flush existing rules'],
+          ['cmd','$IPT -F'],
+          ['cmd','$IPT -X'],
+          ['prompt',''],
+          ['comment','# Allow established connections'],
+          ['cmd','$IPT'],['flag',' -A FORWARD -m state --state ESTABLISHED,RELATED '],['flag','-j ACCEPT'],
+          ['prompt',''],
+          ['comment','# Block inter-student traffic'],
+          ['cmd','$IPT'],['flag',' -A FORWARD -i '],['var','$LAB_IF'],['flag',' -o '],['var','$LAB_IF'],['flag',' -j DROP'],
+          ['prompt',''],
+          ['comment','# Allow lab → internet on port 80/443'],
+          ['cmd','$IPT'],['flag',' -A FORWARD -i '],['var','$LAB_IF'],['flag',' -p tcp --dport 80 -j ACCEPT'],
+          ['cmd','$IPT'],['flag',' -A FORWARD -i '],['var','$LAB_IF'],['flag',' -p tcp --dport 443 -j ACCEPT'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "Firewall rules applied."'],
+        ]
+      },
+      {
+        id: 'monitor',
+        icon: 'ti-activity',
+        title: 'Traffic Monitor',
+        desc: 'Live bandwidth per host using nload and ARP table snapshot',
+        badge: 'Monitor',
+        filename: 'lab_traffic.sh',
+        code: [
+          ['comment','#!/bin/bash'],
+          ['comment','# PRJ-03 · Lab Traffic Monitor'],
+          ['prompt',''],
+          ['cmd','INTERFACE'],['var','="eth1"'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== ARP TABLE (Active Lab Hosts) ==="'],
+          ['cmd','arp -n '],['var','| grep '],['string','"192.168.10"'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== ACTIVE CONNECTIONS ==="'],
+          ['cmd','ss'],['flag',' -tunp | grep '],['string','"192.168.10"'],
+          ['prompt',''],
+          ['cmd','echo'],['string',' "=== BANDWIDTH SNAPSHOT (5s) ==="'],
+          ['comment','# Requires: apt install ifstat'],
+          ['cmd','ifstat'],['flag',' -i '],['var','$INTERFACE'],['flag',' 1 5'],
+          ['prompt',''],
+          ['out','# For live monitoring run: nload eth1'],
+        ]
+      }
+    ],
+    sop: [
+      'Before class: run <code>net_diag.sh</code> to confirm all machines are reachable.',
+      'Verify DHCP leases with <code>cat /var/lib/misc/dnsmasq.leases</code>.',
+      'If a machine is unreachable, check switch port status and cable first.',
+      'Apply <code>lab_iptables.sh</code> to isolate student traffic on VLAN.',
+      'Use <code>lab_traffic.sh</code> to identify bandwidth hogs during class.',
+      'After session: document any network faults in the lab incident register.'
+    ]
+  }
+};
+
+function renderCode(lines) {
+  return lines.map(parts => {
+    let result = '<span class="tc-prompt">$ </span>';
+    const [type, text] = [parts[0], parts[1] || ''];
+    if (type === 'comment') return `<span class="tc-comment">${text}</span>`;
+    if (type === 'prompt') return text ? `<span class="tc-out">${text}</span>` : '';
+    if (type === 'out') return `<span class="tc-out">${text}</span>`;
+    if (type === 'kw') return `<span class="tc-prompt">$ </span><span class="tc-kw">${text}</span>`;
+    let row = '<span class="tc-prompt">$ </span>';
+    for(let i=0;i<parts.length;i+=2){
+      const t=parts[i],v=parts[i+1]||'';
+      if(t==='cmd') row+=`<span class="tc-cmd">${v}</span>`;
+      else if(t==='flag') row+=`<span class="tc-flag">${v}</span>`;
+      else if(t==='string') row+=`<span class="tc-string">${v}</span>`;
+      else if(t==='var') row+=`<span class="tc-var">${v}</span>`;
+      else if(t==='kw') row+=`<span class="tc-kw">${v}</span>`;
+      else if(t==='comment') row+=`<span class="tc-comment">${v}</span>`;
+      else if(t==='out') row+=`<span class="tc-out">${v}</span>`;
+      else if(t==='prompt') row+=``;
+    }
+    return row;
+  }).join('\n');
+}
+
+let state = { tab: 'bash', selected: { bash: 0, windows: 0, networking: 0 } };
+const tabToKey = { bash: 'bash', windows: 'windows', networking: 'networking' };
+
+function buildGrid(key) {
+  const cat = DATA[key];
+  const prefix = key === 'bash' ? 'bash' : key === 'windows' ? 'win' : 'net';
+  const grid = document.getElementById(prefix+'-grid');
+  grid.innerHTML = '';
+  cat.scripts.forEach((s,i) => {
+    const card = document.createElement('div');
+    card.className = `script-card ${key} ${i===state.selected[key]?'selected':''}`;
+    card.id = `card-${key}-${i}`;
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-icon"><i class="ti ${s.icon}" aria-hidden="true"></i></div>
+        <span class="card-badge">${s.badge}</span>
+      </div>
+      <div class="card-title">${s.title}</div>
+      <div class="card-desc">${s.desc}</div>
+    `;
+    card.onclick = () => selectScript(key, i);
+    grid.appendChild(card);
+  });
+  updateTerminal(key);
+  buildSop(key);
+}
+
+function updateTerminal(key) {
+  const prefix = key==='bash'?'bash':key==='windows'?'win':'net';
+  const s = DATA[key].scripts[state.selected[key]];
+  document.getElementById(prefix+'-fname').textContent = s.filename;
+  const el = document.getElementById(prefix+'-code');
+  let html = '';
+  s.code.forEach(parts => {
+    const line = renderLine(parts);
+    html += line + '\n';
+  });
+  el.innerHTML = html;
+}
+
+function renderLine(parts) {
+  if (!parts || parts.length === 0) return '';
+  if (parts.length === 1) return '';
+  const type = parts[0], text = parts[1] || '';
+  if (type === 'comment') return `<span class="tc-comment">${text}</span>`;
+  if (type === 'out') return `<span class="tc-out">${text}</span>`;
+  if (type === 'prompt') return text ? `<span class="tc-out">${text}</span>` : '';
+  
+  let row = '<span class="tc-prompt">$ </span>';
+  for (let i = 0; i < parts.length; i += 2) {
+    const t = parts[i], v = parts[i+1] || '';
+    if (t === 'cmd') row += `<span class="tc-cmd">${v}</span>`;
+    else if (t === 'flag') row += `<span class="tc-flag">${v}</span>`;
+    else if (t === 'string') row += `<span class="tc-string">${v}</span>`;
+    else if (t === 'var') row += `<span class="tc-var">${v}</span>`;
+    else if (t === 'kw') row += `<span class="tc-kw">${v}</span>`;
+    else if (t === 'comment') row += `<span class="tc-comment">${v}</span>`;
+    else if (t === 'out') row += `<span class="tc-out">${v}</span>`;
+    else if (t === 'prompt') row += ``;
+  }
+  return row;
+}
+
+function buildSop(key) {
+  const prefix = key==='bash'?'bash':key==='windows'?'win':'net';
+  const sop = DATA[key].sop;
+  const el = document.getElementById(prefix+'-sop');
+  el.innerHTML = sop.map((step,i)=>`
+    <li class="sop-step">
+      <span class="step-num">${i+1}</span>
+      <span>${step}</span>
+    </li>
+  `).join('');
+}
+
+function selectScript(key, idx) {
+  const prefix = key==='bash'?'bash':key==='windows'?'win':'net';
+  const prev = document.getElementById(`card-${key}-${state.selected[key]}`);
+  if (prev) prev.classList.remove('selected');
+  state.selected[key] = idx;
+  const next = document.getElementById(`card-${key}-${idx}`);
+  if (next) next.classList.add('selected');
+  updateTerminal(key);
+}
+
+function switchTab(name, btn) {
+  ['bash','windows','networking'].forEach(t => {
+    const prefix = t==='bash'?'bash':t==='windows'?'windows':'networking';
+    document.getElementById('pane-'+prefix).style.display = 'none';
+  });
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const paneId = name==='bash'?'bash':name==='windows'?'windows':'networking';
+  document.getElementById('pane-'+paneId).style.display = 'block';
+  state.tab = name;
+  buildGrid(name);
+}
+
+function copyCode(id) {
+  const el = document.getElementById(id);
+  const text = el.innerText || el.textContent;
+  navigator.clipboard.writeText(text).catch(()=>{});
+  const btn = el.closest('.terminal-pane').querySelector('.copy-btn');
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<i class="ti ti-check"></i>Copied!';
+  setTimeout(()=>{ btn.innerHTML = orig; }, 1500);
+}
+
+buildGrid('bash');
+</script>
